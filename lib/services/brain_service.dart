@@ -126,9 +126,14 @@ class BrainService {
     }
   }
 
-    /// Initializes brain points system with starting values
-  static void initPoints() {
-    _box.put(Keys.brainPoints, 100);
-    _box.put(_dateKey, DateTime.now().toIso8601String());
+  /// Initializes brain points system with starting values
+  static Future<void> initPoints() async {
+    if (!_box.containsKey(_pointsKey)) {
+      await _box.put(_pointsKey, _maxPoints);
+    }
+
+    if (!_box.containsKey(_dateKey)) {
+      await _box.put(_dateKey, DateTime.now().toIso8601String());
+    }
   }
 }

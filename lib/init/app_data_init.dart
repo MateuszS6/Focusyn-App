@@ -18,7 +18,7 @@ class AppDataInit {
   static Future<void> run() async {
     TaskService.initTasks();
     FilterService.initFilters();
-    BrainService.initPoints();
+    await BrainService.initPoints();
     HistoryService.initHistory();
     SettingService.initSettings();
   }
