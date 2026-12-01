@@ -134,9 +134,7 @@ class CloudService {
     final userTasksRef = _userTasksRoot.doc(user.uid);
 
     try {
-      Map<String, dynamic> data = {
-        'updatedAt': FieldValue.serverTimestamp(),
-      };
+      Map<String, dynamic> data = {'updatedAt': FieldValue.serverTimestamp()};
 
       // Add each category's tasks to the document data
       for (final category in [
@@ -146,7 +144,8 @@ class CloudService {
         Keys.thoughts,
       ]) {
         final tasks = _taskBox.get(category) ?? [];
-        data[category] = tasks.map((task) => task as Map<String, dynamic>).toList();
+        data[category] =
+            tasks.map((task) => task as Map<String, dynamic>).toList();
       }
 
       // Upload all categories in a single operation
@@ -173,9 +172,7 @@ class CloudService {
     final userFiltersRef = _userFiltersRoot.doc(user.uid);
 
     try {
-      Map<String, dynamic> data = {
-        'updatedAt': FieldValue.serverTimestamp(),
-      };
+      Map<String, dynamic> data = {'updatedAt': FieldValue.serverTimestamp()};
 
       // Add each category's filters to the document data
       for (final category in [
@@ -271,7 +268,6 @@ class CloudService {
       final general = SettingService.getGeneralSettings();
       final notis = SettingService.getNotificationSettings();
 
-
       // Update settings in Firestore
       await settingsRef.set({
         Keys.general: general,
@@ -319,9 +315,7 @@ class CloudService {
           final now = DateTime.now();
 
           // Reset points if it's a new day
-          if (now.year > lastResetDate.year ||
-              now.month > lastResetDate.month ||
-              now.day > lastResetDate.day) {
+          if (BrainService.shouldResetPoints(lastResetDate, now)) {
             await _brainBox.put(Keys.brainPoints, 100);
             await _brainBox.put('lastReset', now.toIso8601String());
 
@@ -375,7 +369,8 @@ class CloudService {
           ]) {
             if (data[category] != null) {
               final cloudFilters = List<dynamic>.from(data[category]);
-              final localFilters = _filterBox.get(category) as List<dynamic>? ?? [];
+              final localFilters =
+                  _filterBox.get(category) as List<dynamic>? ?? [];
 
               // Only update if cloud data exists or local data is empty
               if (cloudFilters.isNotEmpty || localFilters.isEmpty) {
@@ -417,10 +412,6 @@ class CloudService {
           // Only update if cloud data exists or local data is empty
           if (data['flows'].isNotEmpty || localHistory.isEmpty) {
             await _historyBox.put('flow_history', data['flows']);
-          } else {
-            throw Exception(
-              'DEBUG: Preserving local flow history (${localHistory.length} items)',
-            );
           }
         }
       }
@@ -441,7 +432,8 @@ class CloudService {
       final settingsDoc = await settingsRef.get();
       if (settingsDoc.exists) {
         final data = settingsDoc.data();
-        if (data != null && data[Keys.general] != null && 
+        if (data != null &&
+            data[Keys.general] != null &&
             data[Keys.notifications] != null) {
           // Update settings using SettingService
           await SettingService.updateAllSettings(
@@ -455,6 +447,30 @@ class CloudService {
     }
   }
 
+  static final _activeSyncs = <String, Future<void>>{};
+
+  static Future<void> syncOnLogin() async {
+    final user = _auth.currentUser;
+    if (user == null) {
+      throw StateError("Cannot sync without a sign-in user");
+    }
+
+    final activeSync = _activeSyncs[user.uid];
+    if (activeSync != null) {
+      await activeSync;
+      return;
+    }
+
+    final sync = _performLoginSync();
+    _activeSyncs[user.uid] = sync;
+
+    try {
+      await sync;
+    } finally {
+      _activeSyncs.remove(user.uid);
+    }
+  }
+
   /// Performs initial synchronization on user login.
   /// This method:
   /// - For new users: uploads all local data
@@ -463,11 +479,11 @@ class CloudService {
   /// Throws an exception if:
   /// - No user is authenticated
   /// - Synchronization fails
-  static Future<void> syncOnLogin() async {
+  static Future<void> _performLoginSync() async {
     try {
       final user = _auth.currentUser;
       if (user == null) {
-        throw Exception('No user found in syncOnLogin');
+        throw Exception('No user found in _performLoginSync');
       }
 
       final profileRef = _firestore.collection('profiles').doc(user.uid);

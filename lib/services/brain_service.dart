@@ -101,6 +101,20 @@ class BrainService {
     _box.put(_dateKey, DateTime.now().toIso8601String());
   }
 
+  static bool shouldResetPoints(DateTime lastReset, DateTime now) {
+    final localReset = lastReset.toLocal();
+    final localNow = now.toLocal();
+
+    final lastResetDay = DateTime(
+      localReset.year,
+      localReset.month,
+      localReset.day,
+    );
+    final today = DateTime(localNow.year, localNow.month, localNow.day);
+
+    return lastResetDay.isBefore(today);
+  }
+
   /// Checks if points need to be reset based on date.
   /// This method:
   /// - Compares current date with last reset date
@@ -118,9 +132,7 @@ class BrainService {
     // Check if a new day has started
     final lastResetDate = DateTime.parse(lastReset);
     final now = DateTime.now();
-    if (now.year > lastResetDate.year ||
-        now.month > lastResetDate.month ||
-        now.day > lastResetDate.day) {
+    if (shouldResetPoints(lastResetDate, now)) {
       resetLocalPoints();
       CloudService.uploadBrainPoints();
     }

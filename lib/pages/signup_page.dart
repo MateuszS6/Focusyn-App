@@ -1,11 +1,11 @@
-import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/material.dart';
 import 'package:focusyn_app/constants/theme_icons.dart';
+import 'package:focusyn_app/pages/onboarding_page.dart';
 import 'package:focusyn_app/services/brain_service.dart';
 import 'package:focusyn_app/services/cloud_service.dart';
 import 'package:focusyn_app/services/filter_service.dart';
 import 'package:focusyn_app/services/task_service.dart';
-import 'package:focusyn_app/pages/onboarding_page.dart';
 
 /// A page that handles new user registration and account creation.
 ///

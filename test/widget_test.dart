@@ -1,30 +1,25 @@
-// This is a basic Flutter widget test.
-//
-// To perform an interaction with a widget in your test, use the WidgetTester
-// utility in the flutter_test package. For example, you can send tap and scroll
-// gestures. You can also use WidgetTester to find child widgets in the widget
-// tree, read text, and verify that the values of widget properties are correct.
-
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-
-import 'package:focusyn_app/main.dart';
+import 'package:focusyn_app/pages/signin_page.dart';
 
 void main() {
-  testWidgets('Counter increments smoke test', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const MyApp());
+  testWidgets('Sign-in hides the password until tapped', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: SigninPage()));
 
-    // Verify that our counter starts at 0.
-    expect(find.text('0'), findsOneWidget);
-    expect(find.text('1'), findsNothing);
+    expect(find.text('Email'), findsOneWidget);
+    expect(find.text('Sign In'), findsOneWidget);
 
-    // Tap the '+' icon and trigger a frame.
-    await tester.tap(find.byIcon(Icons.add));
+    final password = find.widgetWithText(TextField, 'Password');
+    expect(tester.widget<TextField>(password).obscureText, isTrue);
+
+    final toggle = find.descendant(
+      of: password,
+      matching: find.byType(IconButton),
+    );
+    await tester.ensureVisible(toggle);
+    await tester.tap(toggle);
     await tester.pump();
 
-    // Verify that our counter has incremented.
-    expect(find.text('0'), findsNothing);
-    expect(find.text('1'), findsOneWidget);
+    expect(tester.widget<TextField>(password).obscureText, isFalse);
   });
 }
